@@ -28,3 +28,8 @@ hs_err_pid*
 
 # Build directory
 target/
+
+# Eclipse files
+**/.classpath
+**/.project
+**/.settings/
