@@ -3394,7 +3394,7 @@ World {
 }
 ```
 
-result: `Ok(0)`
+result: `Err(Format(DeserializationError("invalid unary operation")))`
 
 
 ------------------------------
