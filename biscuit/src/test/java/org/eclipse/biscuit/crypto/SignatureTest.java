@@ -8,16 +8,22 @@ package org.eclipse.biscuit.crypto;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import biscuit.format.schema.Schema;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.security.SignatureException;
+import java.util.Arrays;
+import java.util.List;
 import org.eclipse.biscuit.error.Error;
 import org.eclipse.biscuit.error.Result;
 import org.eclipse.biscuit.token.Biscuit;
+import org.eclipse.biscuit.token.RevocationIdentifier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -94,6 +100,76 @@ public class SignatureTest {
     assertThrows(
         Error.FormatError.InvalidKey.class,
         () -> PublicKey.load(Schema.PublicKey.Algorithm.Ed25519, "badkey".getBytes()));
+  }
+
+  @Test
+  void malleatedSignatureIsAlsoValid() throws Exception {
+    var keypair = KeyPair.generate(Schema.PublicKey.Algorithm.SECP256R1);
+    var publicKey = keypair.getPublicKey();
+    byte[] message = "hello world".getBytes();
+
+    for (int i = 0; i < 20; i++) {
+      byte[] signature = keypair.sign(message);
+      byte[] other = PublicKey.malleatedSignature(signature).orElseThrow();
+
+      assertFalse(Arrays.equals(signature, other));
+      assertTrue(publicKey.verify(message, signature).isEmpty());
+      assertTrue(publicKey.verify(message, other).isEmpty());
+
+      // applying it twice gives back the original signature
+      assertArrayEquals(signature, PublicKey.malleatedSignature(other).orElseThrow());
+
+      message = Arrays.copyOf(message, message.length + 1);
+      message[message.length - 1] = (byte) i;
+    }
+  }
+
+  @Test
+  void malleatedSignatureRejectsOtherInputs() throws Exception {
+    var ed25519 = KeyPair.generate(Schema.PublicKey.Algorithm.Ed25519);
+    assertTrue(PublicKey.malleatedSignature(ed25519.sign("hello".getBytes())).isEmpty());
+    assertTrue(PublicKey.malleatedSignature(new byte[64]).isEmpty());
+    assertTrue(PublicKey.malleatedSignature(new byte[0]).isEmpty());
+    assertTrue(PublicKey.malleatedSignature(null).isEmpty());
+
+    var p256 = KeyPair.generate(Schema.PublicKey.Algorithm.SECP256R1);
+    byte[] signature = p256.sign("hello".getBytes());
+    // truncated and padded signatures are not valid DER
+    assertTrue(
+        PublicKey.malleatedSignature(Arrays.copyOf(signature, signature.length - 1)).isEmpty());
+    assertTrue(
+        PublicKey.malleatedSignature(Arrays.copyOf(signature, signature.length + 1)).isEmpty());
+  }
+
+  @Test
+  void revocationIdentifiersListAlternateSignaturesLast() throws Error {
+    var root = KeyPair.generate(Schema.PublicKey.Algorithm.SECP256R1);
+    var biscuit = Biscuit.builder(root).addAuthorityFact("user(\"1234\")").build();
+    var attenuated =
+        biscuit.attenuate(
+            new org.eclipse.biscuit.token.builder.Block().addFact("operation(\"read\")"),
+            Schema.PublicKey.Algorithm.SECP256R1);
+
+    List<RevocationIdentifier> ids = attenuated.revocationIdentifiers();
+    assertEquals(4, ids.size());
+    for (int i = 0; i < 2; i++) {
+      byte[] regular = ids.get(i).getBytes();
+      byte[] alternate = ids.get(i + 2).getBytes();
+      assertNotEquals(ids.get(i).toHex(), ids.get(i + 2).toHex());
+      assertArrayEquals(regular, PublicKey.malleatedSignature(alternate).orElseThrow());
+    }
+  }
+
+  @Test
+  void ed25519TokensHaveOneRevocationIdentifierPerBlock() throws Error {
+    var root = KeyPair.generate(Schema.PublicKey.Algorithm.Ed25519);
+    var biscuit = Biscuit.builder(root).addAuthorityFact("user(\"1234\")").build();
+    var attenuated =
+        biscuit.attenuate(
+            new org.eclipse.biscuit.token.builder.Block().addFact("operation(\"read\")"),
+            Schema.PublicKey.Algorithm.Ed25519);
+
+    assertEquals(2, attenuated.revocationIdentifiers().size());
   }
 
   private void prTestSerialize(Schema.PublicKey.Algorithm algorithm, int expectedPublicKeyLength)
