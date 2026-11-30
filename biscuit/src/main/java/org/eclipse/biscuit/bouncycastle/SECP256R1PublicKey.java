@@ -92,6 +92,22 @@ class SECP256R1PublicKey extends PublicKey {
     return Algorithm.SECP256R1;
   }
 
+  /**
+   * Returns the other valid form (low-s / high-s) of a DER encoded ECDSA signature, or empty if the
+   * signature is not a valid DER encoded secp256r1 signature.
+   */
+  static Optional<byte[]> otherSignatureForm(byte[] signature) {
+    var order = domainParameters.getN();
+    try {
+      // the decoding is strict DER and checks that r and s are in [1, n - 1]
+      var sig = StandardDSAEncoding.INSTANCE.decode(order, signature);
+      var other = order.subtract(sig[1]);
+      return Optional.of(StandardDSAEncoding.INSTANCE.encode(order, sig[0], other));
+    } catch (IOException | RuntimeException e) {
+      return Optional.empty();
+    }
+  }
+
   @Override
   public Optional<Error> verify(byte[] data, byte[] signature) {
     if (signature.length < SECP256R1KeyPair.MINIMUM_SIGNATURE_LENGTH
