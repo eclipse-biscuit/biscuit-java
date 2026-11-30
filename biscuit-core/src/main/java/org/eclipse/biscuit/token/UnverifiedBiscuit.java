@@ -231,6 +231,16 @@ public class UnverifiedBiscuit {
 
   // FIXME: attenuate 3rd Party
 
+  /**
+   * Returns the revocation identifiers of the token.
+   *
+   * <p>For ECDSA signatures, the other valid form of each signature (low-s / high-s) is appended
+   * after the per-block identifiers. The appended revocation identifiers are only needed for
+   * revocation checks. For a token of n blocks, keeping track of the first n identifiers is
+   * enough, as long as the whole list is used for the revocation check.
+   *
+   * @return the revocation identifiers
+   */
   public List<RevocationIdentifier> revocationIdentifiers() {
     return this.serializedBiscuit.revocationIdentifiers().stream()
         .map(RevocationIdentifier::fromBytes)
