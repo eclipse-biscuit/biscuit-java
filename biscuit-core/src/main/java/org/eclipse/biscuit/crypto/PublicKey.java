@@ -21,6 +21,16 @@ import org.eclipse.biscuit.token.builder.Utils;
 public abstract class PublicKey {
   public interface Factory {
     PublicKey load(Algorithm algorithm, byte[] bytes) throws Error.FormatError;
+
+    /**
+     * Returns the other valid form (low-s / high-s) of a DER encoded ECDSA signature.
+     *
+     * @param signature serialized signature
+     * @return the other form of the signature, or empty if the signature is not an ECDSA signature
+     */
+    default Optional<byte[]> malleatedSignature(byte[] signature) {
+      return Optional.empty();
+    }
   }
 
   private static final Factory factory;
@@ -40,6 +50,18 @@ public abstract class PublicKey {
 
   public static PublicKey load(Algorithm algorithm, byte[] data) throws Error.FormatError {
     return factory.load(algorithm, data);
+  }
+
+  /**
+   * Returns the other valid form (low-s / high-s) of a DER encoded ECDSA signature: for a valid
+   * signature (r, s), (r, n - s) is also valid for the same message and key.
+   *
+   * @param signature serialized signature
+   * @return the other form of the signature, or empty if the signature is not an ECDSA signature
+   *     (for example an Ed25519 signature)
+   */
+  public static Optional<byte[]> malleatedSignature(byte[] signature) {
+    return factory.malleatedSignature(signature);
   }
 
   public static PublicKey load(Algorithm algorithm, String hex) throws Error.FormatError {

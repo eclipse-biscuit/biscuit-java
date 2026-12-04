@@ -433,9 +433,7 @@ public final class SerializedBiscuit {
       if (this.proof.secretKey().getPublicKey().equals(currentKey)) {
         return Result.ok(null);
       } else {
-        return Result.err(
-            new Error.FormatError.Signature.InvalidSignature(
-                "signature error: Verification equation was not satisfied"));
+        return Result.err(new Error.FormatError.Signature.InvalidSignature("signature error"));
       }
     } else {
       byte[] finalSignature = this.proof.getSignature().get();
@@ -575,12 +573,24 @@ public final class SerializedBiscuit {
     return Result.ok(null);
   }
 
+  /**
+   * Returns the revocation identifiers of the token: the signature of each block, followed by the
+   * other valid form (low-s / high-s) of each ECDSA signature.
+   *
+   * <p>The alternate signatures are listed after the regular ones since they are only needed
+   * during token validation.
+   */
   public List<byte[]> revocationIdentifiers() {
     ArrayList<byte[]> l = new ArrayList<>();
     l.add(this.authority.getSignature());
 
     for (SignedBlock block : this.blocks) {
       l.add(block.getSignature());
+    }
+
+    int count = l.size();
+    for (int i = 0; i < count; i++) {
+      PublicKey.malleatedSignature(l.get(i)).ifPresent(l::add);
     }
     return l;
   }
