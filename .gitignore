@@ -9,6 +9,7 @@
 
 # IntelliJ IDEA
 .idea/
+*.iml
 
 # Mobile Tools for Java (J2ME)
 .mtj.tmp/
@@ -27,3 +28,8 @@ hs_err_pid*
 
 # Build directory
 target/
+
+# Eclipse files
+**/.classpath
+**/.project
+**/.settings/
