@@ -46,7 +46,7 @@ public abstract class PublicKey {
   }
 
   private static final Set<Algorithm> SUPPORTED_ALGORITHMS =
-      Set.of(Algorithm.Ed25519, Algorithm.SECP256R1);
+      Set.of(Algorithm.Ed25519, Algorithm.SECP256R1, Algorithm.SECP384R1);
 
   public static PublicKey load(Algorithm algorithm, byte[] data) throws Error.FormatError {
     return factory.load(algorithm, data);

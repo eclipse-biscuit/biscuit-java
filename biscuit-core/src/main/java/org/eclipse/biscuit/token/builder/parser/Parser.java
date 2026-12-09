@@ -519,6 +519,9 @@ public final class Parser {
     } else if (s.startsWith("secp256r1/")) {
       s = s.substring("secp256r1/".length());
       algorithm = Schema.PublicKey.Algorithm.SECP256R1;
+    } else if (s.startsWith("secp384r1/")) {
+      s = s.substring("secp384r1/".length());
+      algorithm = Schema.PublicKey.Algorithm.SECP384R1;
     } else {
       return Result.err(new Error(s, "unrecognized public key prefix"));
     }
