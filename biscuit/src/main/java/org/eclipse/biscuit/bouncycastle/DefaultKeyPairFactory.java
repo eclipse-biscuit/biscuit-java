@@ -13,6 +13,8 @@ public final class DefaultKeyPairFactory implements KeyPair.Factory {
       return new Ed25519KeyPair(bytes);
     } else if (algorithm == Schema.PublicKey.Algorithm.SECP256R1) {
       return new SECP256R1KeyPair(bytes);
+    } else if (algorithm == Schema.PublicKey.Algorithm.SECP384R1) {
+      return new SECP384R1KeyPair(bytes);
     } else {
       throw new IllegalArgumentException("Unsupported algorithm");
     }
@@ -24,6 +26,8 @@ public final class DefaultKeyPairFactory implements KeyPair.Factory {
       return new Ed25519KeyPair(rng);
     } else if (algorithm == Schema.PublicKey.Algorithm.SECP256R1) {
       return new SECP256R1KeyPair(rng);
+    } else if (algorithm == Schema.PublicKey.Algorithm.SECP384R1) {
+      return new SECP384R1KeyPair(rng);
     } else {
       throw new IllegalArgumentException("Unsupported algorithm");
     }
