@@ -13,6 +13,8 @@ public final class DefaultPublicKeyFactory implements PublicKey.Factory {
       return Ed25519PublicKey.loadEd25519(bytes);
     } else if (algorithm == Schema.PublicKey.Algorithm.SECP256R1) {
       return SECP256R1PublicKey.loadSECP256R1(bytes);
+    } else if (algorithm == Schema.PublicKey.Algorithm.SECP384R1) {
+      return SECP384R1PublicKey.loadSECP384R1(bytes);
     } else {
       throw new IllegalArgumentException("Unsupported algorithm");
     }
@@ -20,6 +22,8 @@ public final class DefaultPublicKeyFactory implements PublicKey.Factory {
 
   @Override
   public Optional<byte[]> malleatedSignature(byte[] signature) {
-    return SECP256R1PublicKey.otherSignatureForm(signature);
+    // the curve is not known from the signature alone: try secp256r1, then secp384r1
+    return SECP256R1PublicKey.otherSignatureForm(signature)
+        .or(() -> SECP384R1PublicKey.otherSignatureForm(signature));
   }
 }
