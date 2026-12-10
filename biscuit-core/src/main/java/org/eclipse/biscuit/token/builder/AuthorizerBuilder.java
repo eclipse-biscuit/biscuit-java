@@ -12,6 +12,8 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import org.eclipse.biscuit.datalog.ExternalFunc;
 import org.eclipse.biscuit.datalog.RunLimits;
 import org.eclipse.biscuit.error.Error;
 import org.eclipse.biscuit.error.Result;
@@ -27,6 +29,7 @@ public final class AuthorizerBuilder {
   private final List<Scope> scopes = new ArrayList<>();
   private final List<Policy> policies = new ArrayList<>();
   private RunLimits limits = new RunLimits();
+  private Map<String, ExternalFunc> extFunMap = new HashMap<>();
 
   public AuthorizerBuilder() {}
 
@@ -37,6 +40,7 @@ public final class AuthorizerBuilder {
     clone.checks.addAll(this.checks);
     clone.scopes.addAll(this.scopes);
     clone.policies.addAll(this.policies);
+    clone.extFunMap.addAll(this.extFunMap);
     clone.limits =
         new RunLimits(
             this.limits.getMaxFacts(),
