@@ -44,6 +44,7 @@ public final class Authorizer {
   private final SymbolTable symbolTable;
   private final StepCounter steps;
   private final RunLimits limits;
+  private final ExternFuncs externFuncs;
   private Duration executionTime;
 
   private Authorizer(
@@ -56,6 +57,7 @@ public final class Authorizer {
       SymbolTable symbolTable,
       StepCounter steps,
       RunLimits limits,
+      ExternFuncs externFuncs,
       Duration executionTime) {
     this.token = token;
     this.checks = checks;
@@ -66,6 +68,7 @@ public final class Authorizer {
     this.symbolTable = symbolTable;
     this.steps = steps;
     this.limits = limits;
+    this.externFuncs = externFuncs;
     this.executionTime = executionTime;
   }
 
@@ -89,6 +92,7 @@ public final class Authorizer {
             symbolTable,
             new StepCounter(),
             builder.limits(),
+            ExternFuncs.of(builder.externFuncs()),
             null);
     authorizer.loadToken();
 
@@ -125,6 +129,7 @@ public final class Authorizer {
         new SymbolTable(this.symbolTable),
         new StepCounter(this.steps.taken()),
         this.limits,
+        this.externFuncs,
         this.executionTime);
   }
 
@@ -242,7 +247,7 @@ public final class Authorizer {
       return this.executionTime;
     }
     Instant start = Instant.now();
-    this.world.run(limits, this.steps.budget(maxSteps), this.symbolTable);
+    this.world.run(limits, this.steps.budget(maxSteps, this.externFuncs), this.symbolTable);
     this.executionTime = Duration.between(start, Instant.now());
     return this.executionTime;
   }
@@ -351,7 +356,11 @@ public final class Authorizer {
 
     FactSet facts =
         world.queryRule(
-            rule, Long.MAX_VALUE, ruleTrustedorigins, symbolTable, this.steps.budget(maxSteps));
+            rule,
+            Long.MAX_VALUE,
+            ruleTrustedorigins,
+            symbolTable,
+            this.steps.budget(maxSteps, this.externFuncs));
     Set<Fact> s = new HashSet<>();
 
     for (Iterator<org.eclipse.biscuit.datalog.Fact> it = facts.stream().iterator();
@@ -397,7 +406,7 @@ public final class Authorizer {
   }
 
   private Long authorizeInner(RunLimits limits, long maxSteps) throws Error {
-    StepBudget budget = this.steps.budget(maxSteps);
+    StepBudget budget = this.steps.budget(maxSteps, this.externFuncs);
     Instant timeLimit = Instant.now().plus(limits.getMaxTime());
     List<FailedCheck> errors = new LinkedList<>();
 
