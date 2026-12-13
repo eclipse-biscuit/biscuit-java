@@ -421,6 +421,17 @@ public final class ExpressionParser {
       }
 
       s = s.substring(1);
+
+      if (s.startsWith(EXTERN_PREFIX)) {
+        var res = externCall(s, e);
+        if (res.isErr()) {
+          return Result.err(res.getErr());
+        }
+        s = space(res.getOk()._1);
+        e = res.getOk()._2;
+        continue;
+      }
+
       var res2 = binaryOp8(s);
       if (!res2.isErr()) {
         Pair<String, Expression.OpCode> t2 = res2.getOk();
@@ -469,6 +480,51 @@ public final class ExpressionParser {
     }
 
     return Result.ok(new Pair<>(s, e));
+  }
+
+  private static final String EXTERN_PREFIX = "extern::";
+
+  /// Parses a call to a foreign function, after the `.`: `extern::name()` is a unary operation
+  /// on `e`, `extern::name(arg)` a binary one.
+  private static Result<Pair<String, Expression>, Error> externCall(String s, Expression e) {
+    s = s.substring(EXTERN_PREFIX.length());
+
+    int end = 0;
+    while (end < s.length() && isFunctionNameChar(s.charAt(end), end == 0)) {
+      end++;
+    }
+    if (end == 0) {
+      return Result.err(new Error(s, "missing foreign function name"));
+    }
+    String name = s.substring(0, end);
+    s = space(s.substring(end));
+
+    if (!s.startsWith("(")) {
+      return Result.err(new Error(s, "missing ("));
+    }
+    s = space(s.substring(1));
+
+    if (s.startsWith(")")) {
+      return Result.ok(
+          new Pair<>(s.substring(1), new Expression.Unary(Expression.OpCode.Ffi, e, name)));
+    }
+
+    var res = expr(s);
+    if (res.isErr()) {
+      return Result.err(res.getErr());
+    }
+    s = space(res.getOk()._1);
+    if (!s.startsWith(")")) {
+      return Result.err(new Error(s, "missing )"));
+    }
+    return Result.ok(
+        new Pair<>(
+            s.substring(1), new Expression.Binary(Expression.OpCode.Ffi, e, res.getOk()._2, name)));
+  }
+
+  private static boolean isFunctionNameChar(char c, boolean first) {
+    boolean letter = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
+    return letter || (!first && c >= '0' && c <= '9');
   }
 
   public static Result<Pair<String, Expression>, Error> exprClosure(String s) {
@@ -719,9 +775,6 @@ public final class ExpressionParser {
     }
     if (s.startsWith("try_or")) {
       return Result.ok(new Pair<>(s.substring(6), Expression.OpCode.TryOr));
-    }
-    if (s.startsWith("extern::")) {
-      return Result.ok(new Pair<>(s.substring(8), Expression))
     }
 
     return Result.err(new Error(s, "unrecognized op"));

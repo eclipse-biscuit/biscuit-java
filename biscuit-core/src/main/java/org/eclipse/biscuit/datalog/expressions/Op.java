@@ -104,15 +104,56 @@ public abstract class Op {
     Ffi
   }
 
+  /**
+   * Resolves the name of a foreign function from its symbol index
+   *
+   * @throws Error.Execution if the symbol is unknown
+   */
+  private static String externFuncName(long nameIndex, TemporarySymbolTable symbols)
+      throws Error.Execution {
+    Optional<String> name =
+        nameIndex >= 0 && nameIndex <= java.lang.Integer.MAX_VALUE
+            ? symbols.getSymbol((int) nameIndex)
+            : Optional.empty();
+    if (name.isEmpty()) {
+      throw new Error.Execution("foreign function name not found in symbols for id " + nameIndex);
+    }
+    return name.get();
+  }
+
+  private static Term externFuncOperand(Op op, String name) throws Error.Execution {
+    if (!(op instanceof Term)) {
+      throw new Error.Execution(
+          Error.Execution.Kind.InvalidType, "invalid operand for foreign function " + name);
+    }
+    return (Term) op;
+  }
+
   public static final class Unary extends Op {
     private final UnaryOp op;
+    // symbol index of the function name, only used by UnaryOp.Ffi
+    private final long ffiName;
 
     public Unary(UnaryOp op) {
+      this(op, 0);
+    }
+
+    /**
+     * @param op the operation
+     * @param ffiName the symbol index of the foreign function name, for {@link UnaryOp#Ffi}
+     */
+    public Unary(UnaryOp op, long ffiName) {
       this.op = op;
+      this.ffiName = op == UnaryOp.Ffi ? ffiName : 0;
     }
 
     public UnaryOp getOp() {
       return op;
+    }
+
+    /** The symbol index of the foreign function name, only meaningful for {@link UnaryOp#Ffi} */
+    public long getFfiName() {
+      return ffiName;
     }
 
     @Override
@@ -161,6 +202,17 @@ public abstract class Op {
           Term term = (Term) value;
           stack.push(new Term.Str(temporarySymbolTable.insert(term.typeOf())));
           break;
+        case Ffi:
+          String funcName = externFuncName(this.ffiName, temporarySymbolTable);
+          stack.push(
+              steps
+                  .externFuncs()
+                  .call(
+                      funcName,
+                      externFuncOperand(value, funcName),
+                      Optional.empty(),
+                      temporarySymbolTable));
+          break;
         default:
           throw new Error.Execution("invalid type for op " + this.op);
       }
@@ -187,6 +239,10 @@ public abstract class Op {
           s = prec + ".type()";
           stack.push(s);
           break;
+        case Ffi:
+          s = prec + ".extern::" + symbolTable.formatSymbol((int) this.ffiName) + "()";
+          stack.push(s);
+          break;
         default:
       }
       return s;
@@ -210,6 +266,10 @@ public abstract class Op {
           break;
         case TypeOf:
           b1.setKind(Schema.OpUnary.Kind.TypeOf);
+          break;
+        case Ffi:
+          b1.setKind(Schema.OpUnary.Kind.Ffi);
+          b1.setFfiName(this.ffiName);
           break;
         default:
       }
@@ -252,6 +312,13 @@ public abstract class Op {
           return Result.ok(new Op.Unary(UnaryOp.Length));
         case TypeOf:
           return Result.ok(new Op.Unary(UnaryOp.TypeOf));
+        case Ffi:
+          if (op.hasFfiName()) {
+            return Result.ok(new Op.Unary(UnaryOp.Ffi, op.getFfiName()));
+          }
+          return Result.err(
+              new Error.FormatError.DeserializationError(
+                  "foreign function call without a function name"));
         default:
       }
 
@@ -260,7 +327,7 @@ public abstract class Op {
 
     @Override
     public String toString() {
-      return "Unary." + op;
+      return op == UnaryOp.Ffi ? "Unary.Ffi(" + ffiName + ")" : "Unary." + op;
     }
 
     @Override
@@ -274,12 +341,12 @@ public abstract class Op {
 
       Unary unary = (Unary) o;
 
-      return op == unary.op;
+      return op == unary.op && ffiName == unary.ffiName;
     }
 
     @Override
     public int hashCode() {
-      return op.hashCode();
+      return 31 * op.hashCode() + Long.hashCode(ffiName);
     }
   }
 
@@ -318,13 +385,29 @@ public abstract class Op {
 
   public static final class Binary extends Op {
     private final BinaryOp op;
+    // symbol index of the function name, only used by BinaryOp.Ffi
+    private final long ffiName;
 
     public Binary(BinaryOp value) {
+      this(value, 0);
+    }
+
+    /**
+     * @param value the operation
+     * @param ffiName the symbol index of the foreign function name, for {@link BinaryOp#Ffi}
+     */
+    public Binary(BinaryOp value, long ffiName) {
       this.op = value;
+      this.ffiName = value == BinaryOp.Ffi ? ffiName : 0;
     }
 
     public BinaryOp getOp() {
       return op;
+    }
+
+    /** The symbol index of the foreign function name, only meaningful for {@link BinaryOp#Ffi} */
+    public long getFfiName() {
+      return ffiName;
     }
 
     @Override
@@ -811,6 +894,17 @@ public abstract class Op {
                 Error.Execution.Kind.InvalidType, "left operand of try_or op is not a closure");
           }
           break;
+        case Ffi:
+          String funcName = externFuncName(this.ffiName, temporarySymbolTable);
+          stack.push(
+              steps
+                  .externFuncs()
+                  .call(
+                      funcName,
+                      externFuncOperand(left, funcName),
+                      Optional.of(externFuncOperand(right, funcName)),
+                      temporarySymbolTable));
+          break;
         default:
           throw new Error.Execution("binary exec error for op" + this);
       }
@@ -938,6 +1032,10 @@ public abstract class Op {
           s = left + ".try_or(" + right + ")";
           stack.push(s);
           break;
+        case Ffi:
+          s = left + ".extern::" + symbolTable.formatSymbol((int) this.ffiName) + "(" + right + ")";
+          stack.push(s);
+          break;
         default:
       }
 
@@ -1038,6 +1136,10 @@ public abstract class Op {
         case TryOr:
           b1.setKind(Schema.OpBinary.Kind.TryOr);
           break;
+        case Ffi:
+          b1.setKind(Schema.OpBinary.Kind.Ffi);
+          b1.setFfiName(this.ffiName);
+          break;
         default:
       }
 
@@ -1129,6 +1231,13 @@ public abstract class Op {
           return Result.ok(new Op.Binary(BinaryOp.All));
         case TryOr:
           return Result.ok(new Op.Binary(BinaryOp.TryOr));
+        case Ffi:
+          if (op.hasFfiName()) {
+            return Result.ok(new Op.Binary(BinaryOp.Ffi, op.getFfiName()));
+          }
+          return Result.err(
+              new Error.FormatError.DeserializationError(
+                  "foreign function call without a function name"));
         default:
           return Result.err(
               new Error.FormatError.DeserializationError(
@@ -1138,7 +1247,7 @@ public abstract class Op {
 
     @Override
     public String toString() {
-      return "Binary." + op;
+      return op == BinaryOp.Ffi ? "Binary.Ffi(" + ffiName + ")" : "Binary." + op;
     }
 
     @Override
@@ -1152,12 +1261,12 @@ public abstract class Op {
 
       Binary binary = (Binary) o;
 
-      return op == binary.op;
+      return op == binary.op && ffiName == binary.ffiName;
     }
 
     @Override
     public int hashCode() {
-      return op.hashCode();
+      return 31 * op.hashCode() + Long.hashCode(ffiName);
     }
   }
 

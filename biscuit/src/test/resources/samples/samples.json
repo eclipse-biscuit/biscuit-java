@@ -3248,14 +3248,8 @@
             "elapsed_steps": 3
           },
           "result": {
-            "type": "err",
-            "value": {
-              "type": "format",
-              "value": {
-                "type": "deserialization_error",
-                "value": "invalid unary operation"
-              }
-            }
+            "type": "ok",
+            "value": 0
           },
           "authorizer_code": "allow if true;\n",
           "revocation_ids": [
