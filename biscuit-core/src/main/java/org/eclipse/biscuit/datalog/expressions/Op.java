@@ -101,6 +101,7 @@ public abstract class Op {
     Parens,
     Length,
     TypeOf,
+    Ffi
   }
 
   public static final class Unary extends Op {
@@ -311,6 +312,7 @@ public abstract class Op {
     Get,
     Any,
     All,
+    Ffi,
     TryOr,
   }
 

@@ -720,6 +720,9 @@ public final class ExpressionParser {
     if (s.startsWith("try_or")) {
       return Result.ok(new Pair<>(s.substring(6), Expression.OpCode.TryOr));
     }
+    if (s.startsWith("extern::")) {
+      return Result.ok(new Pair<>(s.substring(8), Expression))
+    }
 
     return Result.err(new Error(s, "unrecognized op"));
   }

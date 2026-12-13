@@ -192,6 +192,7 @@ public abstract class Expression {
     Get,
     Any,
     All,
+    Ffi,
     TryOr,
   }
 
