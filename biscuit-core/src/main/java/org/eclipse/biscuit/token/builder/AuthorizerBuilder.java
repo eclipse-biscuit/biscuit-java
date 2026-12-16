@@ -12,6 +12,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.eclipse.biscuit.datalog.ExternFunc;
 import org.eclipse.biscuit.datalog.RunLimits;
 import org.eclipse.biscuit.error.Error;
 import org.eclipse.biscuit.error.Result;
@@ -27,6 +28,7 @@ public final class AuthorizerBuilder {
   private final List<Scope> scopes = new ArrayList<>();
   private final List<Policy> policies = new ArrayList<>();
   private RunLimits limits = new RunLimits();
+  private final Map<String, ExternFunc> externFuncs = new HashMap<>();
 
   public AuthorizerBuilder() {}
 
@@ -37,6 +39,7 @@ public final class AuthorizerBuilder {
     clone.checks.addAll(this.checks);
     clone.scopes.addAll(this.scopes);
     clone.policies.addAll(this.policies);
+    clone.externFuncs.putAll(this.externFuncs);
     clone.limits =
         new RunLimits(
             this.limits.getMaxFacts(),
@@ -199,6 +202,31 @@ public final class AuthorizerBuilder {
     return this.limits;
   }
 
+  /**
+   * Registers a foreign function, that tokens and the authorizer can call in expressions with
+   * {@code value.extern::name()} or {@code value.extern::name(argument)}
+   *
+   * <p>Calling a function that is not registered makes the expression fail. Registering a name
+   * again replaces the previous function.
+   *
+   * @param name the name of the function, as used after {@code extern::}
+   * @param func the implementation of the function
+   */
+  public AuthorizerBuilder registerExternFunc(String name, ExternFunc func) {
+    this.externFuncs.put(name, func);
+    return this;
+  }
+
+  /** Registers several foreign functions at once, see {@link #registerExternFunc} */
+  public AuthorizerBuilder registerExternFuncs(Map<String, ExternFunc> funcs) {
+    this.externFuncs.putAll(funcs);
+    return this;
+  }
+
+  public Map<String, ExternFunc> externFuncs() {
+    return this.externFuncs;
+  }
+
   public AuthorizerBuilder mergeBlock(Block block) {
     this.facts.addAll(block.facts());
     this.rules.addAll(block.rules());
@@ -213,6 +241,7 @@ public final class AuthorizerBuilder {
     this.checks.addAll(other.checks);
     this.scopes.addAll(other.scopes);
     this.policies.addAll(other.policies);
+    this.externFuncs.putAll(other.externFuncs);
     return this;
   }
 

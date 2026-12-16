@@ -52,6 +52,24 @@ import org.junit.jupiter.api.TestFactory;
 class SamplesTest {
   final RunLimits runLimits = new RunLimits(500, 100, Duration.ofMillis(500));
 
+  /** The foreign function used by the samples, as defined by the reference implementation */
+  static org.eclipse.biscuit.token.builder.Term externTest(
+      org.eclipse.biscuit.token.builder.Term left,
+      Optional<org.eclipse.biscuit.token.builder.Term> right)
+      throws Error.Execution {
+    if (left instanceof org.eclipse.biscuit.token.builder.Term.Bool
+        && ((org.eclipse.biscuit.token.builder.Term.Bool) left).getValue()
+        && right.isEmpty()) {
+      return new org.eclipse.biscuit.token.builder.Term.Bool(true);
+    }
+    if (left instanceof org.eclipse.biscuit.token.builder.Term.Str
+        && right.isPresent()
+        && left.equals(right.get())) {
+      return new org.eclipse.biscuit.token.builder.Term.Str("equal strings");
+    }
+    throw new Error.Execution("unsupported arguments for extern::test");
+  }
+
   @TestFactory
   Stream<DynamicTest> jsonTest() throws Error.FormatError, IOException {
     Sample sample;
@@ -224,7 +242,8 @@ class SamplesTest {
 
               // TODO Add check of the token
 
-              AuthorizerBuilder authorizerBuilder = new AuthorizerBuilder();
+              AuthorizerBuilder authorizerBuilder =
+                  new AuthorizerBuilder().registerExternFunc("test", SamplesTest::externTest);
               System.out.println(token.print());
               for (String f : authorizerFacts) {
                 f = f.trim();

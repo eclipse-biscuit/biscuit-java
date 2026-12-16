@@ -131,8 +131,11 @@ public final class SchemaVersion {
       for (Op op : e.getOps()) {
         if (op instanceof Op.Unary) {
           Op.Unary b = (Op.Unary) op;
-          if (Objects.requireNonNull(b.getOp()) == Op.UnaryOp.TypeOf) {
-            return true;
+          switch (Objects.requireNonNull(b.getOp())) {
+            case TypeOf:
+            case Ffi:
+              return true;
+            default:
           }
         } else if (op instanceof Op.Binary) {
           Op.Binary b = (Op.Binary) op;
@@ -145,6 +148,7 @@ public final class SchemaVersion {
             case Any:
             case All:
             case TryOr:
+            case Ffi:
               return true;
             default:
           }
