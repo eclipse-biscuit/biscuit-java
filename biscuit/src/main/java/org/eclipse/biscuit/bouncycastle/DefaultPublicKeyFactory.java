@@ -1,6 +1,7 @@
 package org.eclipse.biscuit.bouncycastle;
 
 import biscuit.format.schema.Schema;
+import java.util.Optional;
 import org.eclipse.biscuit.crypto.PublicKey;
 import org.eclipse.biscuit.error.Error;
 
@@ -15,5 +16,10 @@ public final class DefaultPublicKeyFactory implements PublicKey.Factory {
     } else {
       throw new IllegalArgumentException("Unsupported algorithm");
     }
+  }
+
+  @Override
+  public Optional<byte[]> malleatedSignature(byte[] signature) {
+    return SECP256R1PublicKey.otherSignatureForm(signature);
   }
 }
