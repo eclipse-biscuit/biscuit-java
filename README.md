@@ -6,7 +6,7 @@
 
 [Biscuit's](https://github.com/eclipse-biscuit/biscuit-java) Java library implementation.
 
-This API implements [Biscuit 2.0](https://www.biscuitsec.org/blog/biscuit-2-0/).
+This API implements [Biscuit 3.3](https://www.biscuitsec.org/blog/biscuit-3-3/).
 
 ## Usage
 
