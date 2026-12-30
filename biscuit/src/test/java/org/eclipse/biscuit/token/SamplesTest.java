@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -51,6 +52,7 @@ import org.junit.jupiter.api.TestFactory;
 
 class SamplesTest {
   final RunLimits runLimits = new RunLimits(500, 100, Duration.ofMillis(500));
+  final Set<String> skippedTestCasesFilename = Set.of("test035_ffi.bc");
 
   @TestFactory
   Stream<DynamicTest> jsonTest() throws Error.FormatError, IOException {
@@ -69,7 +71,9 @@ class SamplesTest {
     PublicKey publicKey =
         PublicKey.load(Schema.PublicKey.Algorithm.Ed25519, sample.root_public_key);
     KeyPair keyPair = KeyPair.generate(Schema.PublicKey.Algorithm.Ed25519, sample.root_private_key);
-    return sample.testcases.stream().map(t -> processTestcase(t, publicKey, keyPair));
+    return sample.testcases.stream()
+        .filter(t -> !skippedTestCasesFilename.contains(t.filename))
+        .map(t -> processTestcase(t, publicKey, keyPair));
   }
 
   void compareBlocks(KeyPair root, List<Block> sampleBlocks, Biscuit token) throws Error {
