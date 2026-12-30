@@ -216,6 +216,7 @@
                     </dependency>
                 </dependencies>
                 <configuration>
+                    <runOrder>alphabetical</runOrder>
                     <reportFormat>plain</reportFormat>
                     <consoleOutputReporter>
                         <disable>true</disable>
