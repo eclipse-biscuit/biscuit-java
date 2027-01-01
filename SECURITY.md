@@ -34,4 +34,4 @@ This information will help us triage your report more quickly.
 
 Supported versions are:
 
-* 4.1.0
+* 5.0.0
