@@ -9,6 +9,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import org.eclipse.biscuit.datalog.SymbolTable;
 import org.eclipse.biscuit.datalog.expressions.Op;
@@ -49,6 +50,13 @@ public abstract class Expression {
             break;
           case TypeOf:
             stack.push(new Expression.Unary(OpCode.TypeOf, e1));
+            break;
+          case Ffi:
+            var unaryName = symbolTable.getSymbol((int) v.getFfiName());
+            if (unaryName.isEmpty()) {
+              return null;
+            }
+            stack.push(new Expression.Unary(OpCode.Ffi, e1, unaryName.get()));
             break;
           default:
             return null;
@@ -146,6 +154,13 @@ public abstract class Expression {
           case TryOr:
             stack.push(new Expression.Binary(OpCode.TryOr, e1, e2));
             break;
+          case Ffi:
+            var binaryName = symbolTable.getSymbol((int) v.getFfiName());
+            if (binaryName.isEmpty()) {
+              return null;
+            }
+            stack.push(new Expression.Binary(OpCode.Ffi, e1, e2, binaryName.get()));
+            break;
           default:
             return null;
         }
@@ -192,16 +207,27 @@ public abstract class Expression {
     Get,
     Any,
     All,
+    Ffi,
     TryOr,
   }
 
   public static final class Unary extends Expression {
     private final OpCode op;
     private final Expression arg1;
+    // name of the foreign function, only used by OpCode.Ffi
+    private final String ffiName;
 
     public Unary(OpCode op, Expression arg1) {
+      this(op, arg1, null);
+    }
+
+    /**
+     * @param ffiName the name of the foreign function, for {@link OpCode#Ffi}
+     */
+    public Unary(OpCode op, Expression arg1, String ffiName) {
       this.op = op;
       this.arg1 = arg1;
+      this.ffiName = ffiName;
     }
 
     public void toOpcodes(SymbolTable symbolTable, List<Op> ops) {
@@ -219,6 +245,9 @@ public abstract class Expression {
           break;
         case TypeOf:
           ops.add(new Op.Unary(Op.UnaryOp.TypeOf));
+          break;
+        case Ffi:
+          ops.add(new Op.Unary(Op.UnaryOp.Ffi, symbolTable.insert(this.ffiName)));
           break;
         default:
           throw new RuntimeException("unmapped ops: " + this.op);
@@ -243,6 +272,9 @@ public abstract class Expression {
       if (op != unary.op) {
         return false;
       }
+      if (!Objects.equals(ffiName, unary.ffiName)) {
+        return false;
+      }
       return arg1.equals(unary.arg1);
     }
 
@@ -250,6 +282,7 @@ public abstract class Expression {
     public int hashCode() {
       int result = op.hashCode();
       result = 31 * result + arg1.hashCode();
+      result = 31 * result + Objects.hashCode(ffiName);
       return result;
     }
 
@@ -264,6 +297,8 @@ public abstract class Expression {
           return arg1.toString() + ".length()";
         case TypeOf:
           return arg1.toString() + ".type()";
+        case Ffi:
+          return arg1.toString() + ".extern::" + ffiName + "()";
         default:
           return "";
       }
@@ -274,11 +309,21 @@ public abstract class Expression {
     private final OpCode op;
     private final Expression arg1;
     private final Expression arg2;
+    // name of the foreign function, only used by OpCode.Ffi
+    private final String ffiName;
 
     public Binary(OpCode op, Expression arg1, Expression arg2) {
+      this(op, arg1, arg2, null);
+    }
+
+    /**
+     * @param ffiName the name of the foreign function, for {@link OpCode#Ffi}
+     */
+    public Binary(OpCode op, Expression arg1, Expression arg2, String ffiName) {
       this.op = op;
       this.arg1 = arg1;
       this.arg2 = arg2;
+      this.ffiName = ffiName;
     }
 
     public void toOpcodes(SymbolTable symbolTable, List<Op> ops) {
@@ -373,6 +418,9 @@ public abstract class Expression {
         case TryOr:
           ops.add(new Op.Binary(Op.BinaryOp.TryOr));
           break;
+        case Ffi:
+          ops.add(new Op.Binary(Op.BinaryOp.Ffi, symbolTable.insert(this.ffiName)));
+          break;
         default:
           throw new RuntimeException("unmapped ops: " + this.op);
       }
@@ -397,6 +445,9 @@ public abstract class Expression {
       if (op != binary.op) {
         return false;
       }
+      if (!Objects.equals(ffiName, binary.ffiName)) {
+        return false;
+      }
       if (!arg1.equals(binary.arg1)) {
         return false;
       }
@@ -408,6 +459,7 @@ public abstract class Expression {
       int result = op.hashCode();
       result = 31 * result + arg1.hashCode();
       result = 31 * result + arg2.hashCode();
+      result = 31 * result + Objects.hashCode(ffiName);
       return result;
     }
 
@@ -472,6 +524,8 @@ public abstract class Expression {
           return arg1.toString() + ".all(" + arg2.toString() + ")";
         case TryOr:
           return arg1.toString() + ".try_or(" + arg2.toString() + ")";
+        case Ffi:
+          return arg1.toString() + ".extern::" + ffiName + "(" + arg2.toString() + ")";
         default:
           return "";
       }

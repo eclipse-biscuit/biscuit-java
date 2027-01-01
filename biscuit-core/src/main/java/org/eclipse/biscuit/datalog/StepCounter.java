@@ -16,6 +16,10 @@ public final class StepCounter {
   }
 
   public StepBudget budget(long maxSteps) {
-    return new StepBudget(this, maxSteps);
+    return budget(maxSteps, ExternFuncs.empty());
+  }
+
+  public StepBudget budget(long maxSteps, ExternFuncs externFuncs) {
+    return new StepBudget(this, maxSteps, externFuncs);
   }
 }
