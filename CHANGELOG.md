@@ -86,6 +86,87 @@ Changes below are listed from the pull requests merged to `main` since `4.0.1`.
 * Make `AuthorizerTest` use 500ms run limits to remove flakiness ([#133](https://github.com/eclipse-biscuit/biscuit-java/pull/133)).
 * Add `SECURITY.md` ([#142](https://github.com/eclipse-biscuit/biscuit-java/pull/142)).
 
+## v4.0.1
+
+* Bump `protobuf-java` from 3.25.0 to 3.25.5 ([#107](https://github.com/eclipse-biscuit/biscuit-java/pull/107)).
+
+## v4.0.0
+
+### Breaking changes
+
+* Third-party blocks: public keys are no longer shared through `publicKeyToBlockId` and the token's key list. Each block carries its own public keys, the public key list is moved out of third-party block requests, and the `Authorizer` now translates facts and rules of every block in `update_on_token`. This fixes a scoping issue with third-party blocks and changes the serialization of third-party block requests (merged from a private fork, as a security fix).
+* The builder API no longer manipulates symbol tables. Builder types only contain other builder types, and the conversion with the symbol table is done when calling `build()`, as in the Rust implementation. Some public functions that could produce invalid symbol tables are removed, and some parser precedence issues are fixed ([#103](https://github.com/eclipse-biscuit/biscuit-java/pull/103)).
+* The Datalog `length` on strings now returns the number of bytes of the UTF-8 representation, following the specification change ([#105](https://github.com/eclipse-biscuit/biscuit-java/pull/105)).
+
+### Features
+
+* Add the creation of third-party blocks ([#104](https://github.com/eclipse-biscuit/biscuit-java/pull/104)).
+* Parser fixes and API usability improvements ([#94](https://github.com/eclipse-biscuit/biscuit-java/pull/94)).
+
+### Build, CI and dependencies
+
+* Update the samples tests ([#102](https://github.com/eclipse-biscuit/biscuit-java/pull/102)).
+* Use a different Surefire reporter ([#95](https://github.com/eclipse-biscuit/biscuit-java/pull/95)).
+* Cleanup code ([#92](https://github.com/eclipse-biscuit/biscuit-java/pull/92)).
+* Use `protobuf-maven-plugin`, so `protoc` no longer needs to be installed manually ([#89](https://github.com/eclipse-biscuit/biscuit-java/pull/89)), and ignore IntelliJ configuration files and the build directory in Git ([#90](https://github.com/eclipse-biscuit/biscuit-java/pull/90)).
+* Set up the Maven `settings.xml` through GitHub Actions for publication ([#106](https://github.com/eclipse-biscuit/biscuit-java/pull/106)).
+
+## v3.0.2
+
+* Add the block external signature in the serialization ([#86](https://github.com/eclipse-biscuit/biscuit-java/pull/86)).
+* Fix the missing separator between `minimum` and `maximum` in the block version error message ([#85](https://github.com/eclipse-biscuit/biscuit-java/pull/85)).
+
+## v3.0.1
+
+* Remove debug logs ([#84](https://github.com/eclipse-biscuit/biscuit-java/pull/84)).
+
+## v3.0.0
+
+### Breaking changes
+
+* The package `com.clevercloud.biscuit` is renamed `org.biscuitsec.biscuit` ([#77](https://github.com/eclipse-biscuit/biscuit-java/pull/77)).
+* Integer overflows in expressions now raise an error instead of wrapping around ([#82](https://github.com/eclipse-biscuit/biscuit-java/pull/82)).
+* The protobuf schema is updated to the new Biscuit version and the samples format is updated ([#75](https://github.com/eclipse-biscuit/biscuit-java/pull/75), [#81](https://github.com/eclipse-biscuit/biscuit-java/pull/81)).
+
+### Features
+
+* Add support for third-party blocks: scope serialization, public key interning, parsing and printing of public keys and scopes, scope evaluation in Datalog, and third-party block serialization, signature verification and authorization ([#76](https://github.com/eclipse-biscuit/biscuit-java/pull/76)).
+* Add the `check all` syntax ([#75](https://github.com/eclipse-biscuit/biscuit-java/pull/75)).
+* Add the new expression operations `!=`, `&`, `|` and `^`, and check the block version depending on feature usage ([#75](https://github.com/eclipse-biscuit/biscuit-java/pull/75)).
+* Reject free variables in expressions ([#75](https://github.com/eclipse-biscuit/biscuit-java/pull/75)).
+* Extend the JSON samples testing and fix the sample tests ([#75](https://github.com/eclipse-biscuit/biscuit-java/pull/75), [#78](https://github.com/eclipse-biscuit/biscuit-java/pull/78)).
+* Move the release instructions to their own file.
+
+### Fixes and cleanups
+
+* `Error.Parser.toJson` now returns errors ([#72](https://github.com/eclipse-biscuit/biscuit-java/pull/72)).
+* Reuse `hexStringToByteArray` in `TokenSignature` ([#73](https://github.com/eclipse-biscuit/biscuit-java/pull/73)) and remove dead code in `ExpressionParser` ([#74](https://github.com/eclipse-biscuit/biscuit-java/pull/74)).
+
+## v2.4.0
+
+* Public `make` methods no longer use `vavr` `Option`, so `vavr` is not forced onto the library's users ([#67](https://github.com/eclipse-biscuit/biscuit-java/pull/67)).
+* Update the description in `pom.xml` ([#68](https://github.com/eclipse-biscuit/biscuit-java/pull/68)).
+* Add a test showing that facts can be retrieved from the `Authorizer` ([#70](https://github.com/eclipse-biscuit/biscuit-java/pull/70)).
+
+## v2.3.1
+
+* Add support for the root key id ([#55](https://github.com/eclipse-biscuit/biscuit-java/pull/55)).
+* Update the package name and URL in `README.md` and `pom.xml`.
+* Deprecate `Biscuit.make` without a root key id.
+
+## v2.3.0
+
+* Enable adding policies as objects to the `Authorizer`, instead of only as strings ([#52](https://github.com/eclipse-biscuit/biscuit-java/pull/52)).
+
+## v2.2.1
+
+* Authorize colons and digits in the parser ([#49](https://github.com/eclipse-biscuit/biscuit-java/pull/49)).
+* Bump `protobuf-java` from 3.16.1 to 3.16.3 ([#50](https://github.com/eclipse-biscuit/biscuit-java/pull/50)).
+
+## v2.2.0
+
+* Fix the block version check and update the samples ([#45](https://github.com/eclipse-biscuit/biscuit-java/pull/45)).
+
 ## v2.1.0 [Implements Biscuit 2.0 BREAKING CHANGES](https://www.biscuitsec.org/blog/new-v2-breaking-changes/)
 
 ### introduce new symbols and symbols' offset
